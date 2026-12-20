@@ -12,11 +12,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
       - run: pip install -r app/requirements-dev.txt
       - run: ruff check app
       - run: pytest app/tests -v
+
+  docker:
+    needs: lint-test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image
+        run: |
+          docker build --build-arg APP_VERSION=${{ github.sha }} \
+            -t ghcr.io/deepndrag/pipeline-lab:${{ github.sha }} app
