@@ -78,3 +78,42 @@ jobs:
           build-args: APP_VERSION=${{ github.ref_type == 'tag' && steps.meta.outputs.version || github.sha }}
           tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha
+  smoke:
+    needs: docker
+    runs-on: ubuntu-latest
+    steps:
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Pull image
+        run: docker pull ghcr.io/deepndrag/pipeline-lab:sha-${{ github.sha }}
+
+      - name: Run container
+        run: |
+          docker run -d --name smoke-app -p 8000:8000 \
+            ghcr.io/deepndrag/pipeline-lab:sha-${{ github.sha }}
+
+      - name: Health check
+        run: |
+          curl -fsS --retry 10 --retry-connrefused \
+            --retry-delay 2 http://localhost:8000/health
+          echo
+
+      - name: Check version
+        run: |
+          EXPECTED="$GITHUB_SHA"
+          if [[ "$GITHUB_REF_TYPE" == "tag" ]]; then
+            EXPECTED="${GITHUB_REF_NAME#v}"
+          fi
+          ACTUAL=$(curl -fsS http://localhost:8000/ | jq -r '.version')
+          echo "Expected: $EXPECTED"
+          echo "Actual:   $ACTUAL"
+          test "$ACTUAL" = "$EXPECTED"
+
+      - name: Cleanup
+        if: always()
+        run: docker rm -f smoke-app || true
