@@ -14,4 +14,6 @@ def index():
 
 @app.get("/health")
 def health():
+    if APP_VERSION != "dev":
+        return jsonify(status="error"), 500
     return jsonify(status="ok")
