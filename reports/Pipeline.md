@@ -1,7 +1,7 @@
 # Отчёт: сквозной CI/CD-пайплайн
 
 **Дата выполнения:** 21.12.2026  
-**Исполнитель и группа:** указаны в [README.md](../README.md)  
+**Исполнитель:** указан в [README.md](../README.md)  
 **Репозиторий:** [DeepnDrag/pipeline-lab](https://github.com/DeepnDrag/pipeline-lab)  
 **Задание:** [pipeline-lab-students](https://github.com/vladoky/pipeline-lab-students)
 
