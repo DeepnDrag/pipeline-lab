@@ -3,6 +3,7 @@ name: ci
 on:
   push:
     branches: [main]
+    tags: ['v*']
 
 permissions:
   contents: read
@@ -32,20 +33,32 @@ jobs:
 
       - uses: docker/setup-buildx-action@v3
 
+      - name: Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/deepndrag/pipeline-lab
+          flavor: |
+            latest=false
+          tags: |
+            type=sha,format=long
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable={{is_default_branch}}
+
       - name: Build image
         uses: docker/build-push-action@v6
         with:
           context: app
           load: true
-          build-args: APP_VERSION=${{ github.sha }}
-          tags: ghcr.io/deepndrag/pipeline-lab:${{ github.sha }}
+          build-args: APP_VERSION=${{ github.ref_type == 'tag' && steps.meta.outputs.version || github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
       - name: Scan image with Trivy
         uses: aquasecurity/trivy-action@v0.36.0
         with:
-          image-ref: ghcr.io/deepndrag/pipeline-lab:${{ github.sha }}
+          image-ref: ghcr.io/deepndrag/pipeline-lab:sha-${{ github.sha }}
           severity: CRITICAL
           exit-code: "1"
 
@@ -61,8 +74,6 @@ jobs:
         with:
           context: app
           push: true
-          build-args: APP_VERSION=${{ github.sha }}
-          tags: |
-            ghcr.io/deepndrag/pipeline-lab:${{ github.sha }}
-            ghcr.io/deepndrag/pipeline-lab:latest
+          build-args: APP_VERSION=${{ github.ref_type == 'tag' && steps.meta.outputs.version || github.sha }}
+          tags: ${{ steps.meta.outputs.tags }}
           cache-from: type=gha
